@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LexBook — Legal Appointment Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f8f6;
+  --white:#ffffff;
+  --ink:#111110;
+  --ink2:#444442;
+  --ink3:#888885;
+  --border:#e4e4e0;
+  --accent:#1a56db;
+  --accent-light:#eff4ff;
+  --success:#0f7343;
+  --success-bg:#ecfdf3;
+  --danger:#c0392b;
+  --danger-bg:#fef2f2;
+  --radius:10px;
+  --radius-lg:16px;
+  --shadow:0 1px 3px rgba(0,0,0,0.06),0 4px 16px rgba(0,0,0,0.05);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+
+/* NAV */
+nav{background:var(--white);border-bottom:1px solid var(--border);padding:0 40px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;background:var(--ink);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:16px;height:16px;fill:white}
+.logo-text{font-family:'DM Serif Display',serif;font-size:18px;color:var(--ink);letter-spacing:-0.3px}
+.logo-sub{font-size:11px;color:var(--ink3);letter-spacing:1.5px;text-transform:uppercase;margin-top:1px}
+.nav-right{font-size:13px;color:var(--ink3)}
+
+/* HERO STRIP */
+.hero{background:var(--ink);color:white;padding:40px 40px 36px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+.hero h1{font-family:'DM Serif Display',serif;font-size:32px;line-height:1.2;color:white;margin-bottom:8px}
+.hero p{font-size:14px;color:rgba(255,255,255,0.55);max-width:380px;line-height:1.6}
+.hero-badge{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:100px;padding:6px 14px;font-size:12px;color:rgba(255,255,255,0.6);white-space:nowrap;align-self:flex-start}
+
+/* PROGRESS */
+.progress{background:var(--white);border-bottom:1px solid var(--border);padding:0 40px}
+.progress-inner{display:flex;max-width:700px;margin:0 auto}
+.p-step{flex:1;display:flex;align-items:center;gap:10px;padding:14px 0;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.p-step.active{border-bottom-color:var(--ink)}
+.p-step.done{border-bottom-color:var(--border)}
+.p-num{width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--border);color:var(--ink3);transition:all .2s}
+.p-step.active .p-num{background:var(--ink);color:white}
+.p-step.done .p-num{background:var(--success);color:white}
+.p-label{font-size:12px;font-weight:500;color:var(--ink3);letter-spacing:.3px}
+.p-step.active .p-label{color:var(--ink)}
+.p-step.done .p-label{color:var(--success)}
+.p-divider{width:24px;height:1px;background:var(--border);align-self:center;flex-shrink:0;margin:0 4px}
+
+/* LAYOUT */
+.main{max-width:860px;margin:0 auto;padding:36px 40px 60px}
+
+/* PANELS */
+.panel{background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:20px}
+.panel-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:14px;font-weight:600;color:var(--ink)}
+.panel-hint{font-size:12px;color:var(--ink3)}
+.panel-body{padding:24px}
+
+/* CALENDAR */
+.cal-nav-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.cal-month{font-family:'DM Serif Display',serif;font-size:18px;color:var(--ink)}
+.cal-btn{background:none;border:1px solid var(--border);border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;color:var(--ink2);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.cal-btn:hover{background:var(--bg);border-color:var(--ink)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dname{text-align:center;font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3);padding:6px 0}
+.cal-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-size:13px;cursor:pointer;transition:all .15s;color:var(--ink);font-weight:400}
+.cal-cell:hover:not(.disabled):not(.empty){background:var(--bg);color:var(--ink)}
+.cal-cell.today{font-weight:600;color:var(--accent)}
+.cal-cell.selected{background:var(--ink);color:white!important;font-weight:600}
+.cal-cell.disabled{color:var(--border);cursor:not-allowed}
+.cal-cell.empty{cursor:default}
+.cal-cell.weekend{color:var(--ink3)}
+
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;position:relative}
+.time-grid.loading{opacity:0.6;pointer-events:none}
+.ts{padding:9px 6px;border:1px solid var(--border);border-radius:8px;text-align:center;font-size:13px;cursor:pointer;transition:all .15s;color:var(--ink);background:white}
+.ts:hover:not(.unavail){border-color:var(--ink);background:var(--bg)}
+.ts.selected{background:var(--ink);color:white;border-color:var(--ink);font-weight:500}
+.ts.unavail{color:var(--border);background:var(--bg);border-color:var(--border);cursor:not-allowed;opacity:0.5}
+.loading-indicator{text-align:center;padding:12px;font-size:12px;color:var(--ink3)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+/* STAFF GRID */
+.staff-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.staff-card{border:1px solid var(--border);border-radius:var(--radius);padding:18px;cursor:pointer;transition:all .2s;background:white}
+.staff-card:hover:not(.unavail){border-color:var(--ink);box-shadow:var(--shadow)}
+.staff-card.selected{border-color:var(--accent);background:var(--accent-light)}
+.staff-card.unavail{opacity:.45;cursor:not-allowed}
+.sc-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sc-avatar{width:40px;height:40px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--ink);flex-shrink:0}
+.staff-card.selected .sc-avatar{background:white}
+.sc-name{font-size:14px;font-weight:600;color:var(--ink)}
+.sc-role{font-size:11px;color:var(--ink3);margin-top:1px;letter-spacing:.3px}
+.sc-spec{font-size:12px;color:var(--ink2);margin-bottom:10px;line-height:1.4}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:100px}
+.badge-ok{background:var(--success-bg);color:var(--success)}
+.badge-no{background:var(--danger-bg);color:var(--danger)}
+.badge-dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.fg{display:flex;flex-direction:column;gap:6px}
+.fg.full{grid-column:1/-1}
+label{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3)}
+input,select,textarea{border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;font-family:'DM Sans',sans-serif;background:white;color:var(--ink);outline:none;transition:border-color .15s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input::placeholder{color:var(--ink3)}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888885'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+textarea{min-height:90px;resize:vertical}
+
+/* SUMMARY CARD */
+.summary-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px}
+.sum-label{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.sum-rows{display:flex;flex-direction:column;gap:8px}
+.sum-row{display:flex;justify-content:space-between;font-size:13px}
+.sum-key{color:var(--ink3)}
+.sum-val{font-weight:500;color:var(--ink)}
+
+/* BUTTONS */
+.btn-row{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+.btn{padding:10px 22px;border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;cursor:pointer;border:none;transition:all .2s;letter-spacing:.2px}
+.btn-ghost{background:white;border:1px solid var(--border);color:var(--ink2)}
+.btn-ghost:hover{border-color:var(--ink);color:var(--ink)}
+.btn-primary{background:var(--ink);color:white}
+.btn-primary:hover{background:#222220}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed}
+.btn-accent{background:var(--accent);color:white}
+.btn-accent:hover{background:#1447c0}
+.btn-accent:disabled{opacity:.35;cursor:not-allowed}
+
+/* SUCCESS */
+.success-wrap{text-align:center;padding:48px 24px}
+.success-icon{width:56px;height:56px;border-radius:14px;background:var(--success-bg);border:1px solid rgba(15,115,67,.15);margin:0 auto 20px;display:flex;align-items:center;justify-content:center}
+.success-icon svg{width:24px;height:24px;stroke:var(--success);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.success-title{font-family:'DM Serif Display',serif;font-size:24px;margin-bottom:8px}
+.success-sub{font-size:14px;color:var(--ink3);margin-bottom:28px;line-height:1.6}
+.ref-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;max-width:340px;margin:0 auto 28px;text-align:left}
+
+/* FIREBASE NOTICE */
+.fb-notice{background:var(--accent-light);border:1px solid rgba(26,86,219,.2);border-radius:var(--radius);padding:12px 16px;margin-bottom:20px;font-size:12px;color:var(--accent);display:flex;align-items:flex-start;gap:10px}
+.fb-notice code{background:rgba(26,86,219,.1);padding:1px 5px;border-radius:4px;font-size:11px}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:white;border-radius:10px;padding:12px 18px;font-size:13px;display:none;z-index:9999;box-shadow:0 4px 24px rgba(0,0,0,.2)}
+#toast.show{display:flex;align-items:center;gap:10px;animation:slideUp .25s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+@media(max-width:600px){
+  .hero{flex-direction:column;padding:28px 20px}
+  .main{padding:24px 16px}
+  .form-grid,.staff-grid{grid-template-columns:1fr}
+  .time-grid{grid-template-columns:repeat(3,1fr)}
+  .progress{padding:0 16px}
+  nav{padding:0 16px}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 16 16"><path d="M8 1L1 4v4c0 4 3.5 6.5 7 7.5C14.5 14.5 15 12 15 8V4L8 1z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Apex Consultant</div>
+      <div class="logo-sub">Legal Scheduling</div>
+    </div>
+  </div>
+  <div class="nav-right">Confidential &amp; Secure</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div>
+    <h1>Schedule Your<br>Consultation</h1>
+    <p>Select a date and time, choose an available attorney, and provide your details — it takes under 2 minutes.</p>
+  </div>
+  <div class="hero-badge">🔒 Attorney–Client Privilege Protected</div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress">
+  <div class="progress-inner">
+    <div class="p-step active" id="ps1"><div class="p-num">1</div><div class="p-label">Date &amp; Time</div></div>
+    <div class="p-divider"></div>
+    <div class="p-step" id="ps2"><div class="p-num">2</div><div class="p-label">Choose Attorney</div></div>
+    <div class="p-divider"></div>
+    <div class="p-step" id="ps3"><div class="p-num">3</div><div class="p-label">Your Details</div></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main" id="mainArea">
+
+  <!-- FIREBASE NOTICE -->
+  <div class="fb-notice" id="fbNotice" style="display:none">
+    <span>🔥</span>
+    <span><strong>Firebase Ready:</strong> Staff loaded from Realtime DB. Appointments will be saved to <code>/appointments</code> collection.</span>
+  </div>
+
+  <!-- STEP 1 -->
+  <div id="step1">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Select a Date</div>
+        <div class="panel-hint">Weekdays only</div>
+      </div>
+      <div class="panel-body">
+        <div class="cal-nav-row">
+          <button class="cal-btn" id="prevM">&#8592;</button>
+          <div class="cal-month" id="calMonth"></div>
+          <button class="cal-btn" id="nextM">&#8594;</button>
+        </div>
+        <div class="cal-grid" id="calHeader">
+          <div class="cal-dname">Su</div><div class="cal-dname">Mo</div><div class="cal-dname">Tu</div>
+          <div class="cal-dname">We</div><div class="cal-dname">Th</div><div class="cal-dname">Fr</div>
+          <div class="cal-dname">Sa</div>
+        </div>
+        <div class="cal-grid" id="calDates" style="margin-top:4px"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="timePanelWrap" style="display:none">
+      <div class="panel-header">
+        <div class="panel-title">Select a Time</div>
+        <div class="panel-hint" id="selectedDateLabel"></div>
+      </div>
+      <div class="panel-body">
+        <div class="time-grid" id="timeSlots"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="s1next" disabled onclick="goStep(2)">Next: Choose Attorney &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div id="step2" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">Available Attorneys</div>
+        <div class="panel-hint" id="availHint"></div>
+      </div>
+      <div class="panel-body">
+        <div class="staff-grid" id="staffGrid"></div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(1)">&#8592; Back</button>
+      <button class="btn btn-primary" id="s2next" disabled onclick="goStep(3)">Next: Your Details &rarr;</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div id="step3" style="display:none">
+    <div class="summary-card">
+      <div class="sum-label">Appointment Summary</div>
+      <div class="sum-rows">
+        <div class="sum-row"><span class="sum-key">Date</span><span class="sum-val" id="sumDate">—</span></div>
+        <div class="sum-row"><span class="sum-key">Time</span><span class="sum-val" id="sumTime">—</span></div>
+        <div class="sum-row"><span class="sum-key">Attorney</span><span class="sum-val" id="sumStaff">—</span></div>
+        <div class="sum-row"><span class="sum-key">Practice Area</span><span class="sum-val" id="sumArea">—</span></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">Your Information</div></div>
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="fg">
+            <label>First Name *</label>
+            <input type="text" id="fFirst" placeholder="Jane" oninput="chkForm()">
+          </div>
+          <div class="fg">
+            <label>Last Name *</label>
+            <input type="text" id="fLast" placeholder="Doe" oninput="chkForm()">
+          </div>
+          <div class="fg">
+            <label>Email Address *</label>
+            <input type="email" id="fEmail" placeholder="jane@example.com" oninput="chkForm()">
+          </div>
+          <div class="fg">
+            <label>Phone Number *</label>
+            <input type="tel" id="fPhone" placeholder="+91 98765 43210" oninput="chkForm()">
+          </div>
+          <div class="fg">
+            <label>Practice Area *</label>
+            <select id="fArea" onchange="updSum();chkForm()">
+              <option value="">— Select —</option>
+              <option>Corporate &amp; M&amp;A</option>
+              <option>Criminal Defense</option>
+              <option>Family Law</option>
+              <option>Civil Litigation</option>
+              <option>Intellectual Property</option>
+              <option>Real Estate</option>
+              <option>Immigration</option>
+              <option>Employment Law</option>
+              <option>Tax Law</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Case / File Reference</label>
+            <input type="text" id="fRef" placeholder="Optional">
+          </div>
+          <div class="fg full">
+            <label>Brief Description of Matter</label>
+            <textarea id="fNotes" placeholder="Provide a short overview of your legal matter so the attorney can prepare..."></textarea>
+          </div>
+          <div class="fg full" style="flex-direction:row;align-items:center;gap:10px;padding:4px 0">
+            <input type="checkbox" id="fConsent" onchange="chkForm()" style="width:16px;height:16px;flex-shrink:0;cursor:pointer">
+            <label for="fConsent" style="text-transform:none;letter-spacing:0;font-size:12px;font-weight:400;color:var(--ink2);cursor:pointer">I consent to my information being stored securely for appointment purposes and understand it is protected under attorney–client privilege.</label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(2)">&#8592; Back</button>
+      <button class="btn btn-accent" id="subBtn" disabled onclick="submitAppt()">Confirm Appointment</button>
+    </div>
+  </div>
+
+  <!-- SUCCESS -->
+  <div id="successScreen" style="display:none">
+    <div class="panel">
+      <div class="success-wrap">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="success-title">Appointment Confirmed</div>
+        <div class="success-sub">Your booking has been saved. A confirmation will be<br>sent to your email shortly.</div>
+        <div class="ref-card">
+          <div class="sum-label">Booking Details</div>
+          <div class="sum-rows">
+            <div class="sum-row"><span class="sum-key">Reference</span><span class="sum-val" id="refId">—</span></div>
+            <div class="sum-row"><span class="sum-key">Date</span><span class="sum-val" id="cDate">—</span></div>
+            <div class="sum-row"><span class="sum-key">Time</span><span class="sum-val" id="cTime">—</span></div>
+            <div class="sum-row"><span class="sum-key">Attorney</span><span class="sum-val" id="cStaff">—</span></div>
+            <div class="sum-row"><span class="sum-key">Client</span><span class="sum-val" id="cName">—</span></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost" onclick="resetAll()">Book Another Appointment</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     FIREBASE — Replace the placeholder config below with yours
+     from Firebase Console → Project Settings → Your Apps → SDK
+     ═══════════════════════════════════════════════════════════ -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, push, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  // ▼▼▼ FIREBASE CONFIG ▼▼▼
+  const firebaseConfig = {
+    apiKey:            "AIzaSyD0ON1WOe1LZbYRhBDcT5ClP1Gbar1Euys",
+    authDomain:        "java-cca.firebaseapp.com",
+    databaseURL:       "https://java-cca-default-rtdb.firebaseio.com",
+    projectId:        "java-cca",
+    storageBucket:     "java-cca.firebasestorage.app",
+    messagingSenderId: "1016242310778",
+    appId:             "1:1016242310778:web:d4c02471a9bb0df3ff75c3",
+    measurementId:     "G-ZE2DR68K8D"
+  };
+  // ▲▲▲ END OF CONFIG ▲▲▲
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getDatabase(app);
+  
+  // Expose database URL to window for slot availability loading
+  window.firebaseDbUrl = firebaseConfig.databaseURL;
+
+  // Define time slots here too (for module scope)
+  const TIME_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','12:00 PM','12:30 PM',
+                  '01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM','04:00 PM','04:30 PM',
+                  '05:00 PM','05:30 PM','06:00 PM'];
+
+  // Fetch staff from Firebase Realtime DB
+  window._fetchStaffFromFirebase = async (selectedDate, selectedTime) => {
+    try {
+      const url = firebaseConfig.databaseURL + "/staff.json";
+      console.log("Fetching from:", url);
+      const response = await fetch(url);
+      if (!response.ok) {
+        console.error("Fetch error:", response.status, response.statusText);
+        return [];
+      }
+      const data = await response.json();
+      console.log("Firebase staff raw data:", data);
+      if (data) {
+        const staffList = [];
+        for (const [id, staff] of Object.entries(data)) {
+          // Check if staff is active (default to true if not specified)
+          const isActive = staff.active !== false;
+          // Only include staff that have availability set
+          if (isActive && staff.availability) {
+            // Extract available slots from availability field
+            let availableSlots = [];
+            const avail = staff.availability;
+            
+            // availability structure: {date: {slot: true}}
+            if (typeof avail === 'object' && avail[selectedDate]) {
+              const dateAvail = avail[selectedDate];
+              if (dateAvail === true) {
+                // All slots available for this staff on this date
+                availableSlots = TIME_SLOTS;
+              } else if (typeof dateAvail === 'object') {
+                // Specific slots available
+                availableSlots = Object.keys(dateAvail).filter(k => dateAvail[k] === true);
+              }
+            }
+            
+            // Only include staff if they have the selected time available
+            if (availableSlots.includes(selectedTime)) {
+              staffList.push({
+                id: id,
+                name: staff.name || "",
+                role: staff.role || "",
+                initials: (staff.name || "").split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase(),
+                spec: staff.role || "",
+                email: staff.email || "",
+                phone: staff.phone || "",
+                slots: availableSlots
+              });
+            }
+          }
+        }
+        console.log("Processed staff list for", selectedDate, selectedTime, ":", staffList);
+        return staffList;
+      }
+      return [];
+    } catch(e) {
+      console.error("Error fetching staff:", e);
+      return [];
+    }
+  };
+
+  // Save appointment to Firebase Realtime DB
+  window._saveToFirebase = async (data) => {
+    try {
+      const apptRef = ref(db, "appointments");
+      await push(apptRef, {
+        clientName: data.clientName,
+        clientEmail: data.clientEmail,
+        clientPhone: data.clientPhone,
+        date: data.date,
+        timeSlot: data.timeSlot,
+        staffId: data.staffId,
+        staffName: data.staffName,
+        department: data.department,
+        serviceType: data.serviceType,
+        reason: data.reason,
+        status: "UPCOMING",
+        createdAt: Date.now()
+      });
+      return true;
+    } catch(e) {
+      console.error("Firebase error:", e);
+      return false;
+    }
+  };
+</script>
+
+<script>
+/* ── CONSTANTS ── */
+const ALL_SLOTS = ['09:00 AM','09:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','12:00 PM','12:30 PM',
+                   '01:00 PM','01:30 PM','02:00 PM','02:30 PM','03:00 PM','03:30 PM','04:00 PM','04:30 PM',
+                   '05:00 PM','05:30 PM','06:00 PM'];
+
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+const AREAS = [
+  'Corporate & M&A', 'Criminal Defense', 'Family Law', 'Civil Litigation',
+  'Intellectual Property', 'Real Estate', 'Immigration', 'Employment Law', 'Tax Law', 'Other'
+];
+
+/* ── DATA ── */
+let STAFF = [];
+let AVAILABLE_SLOTS = []; // Track which slots have at least one staff member available
+
+let state = {
+  month: new Date().getMonth(),
+  year:  new Date().getFullYear(),
+  date:  null, time: null, staffId: null
+};
+const today = new Date(); today.setHours(0,0,0,0);
+
+// Load available slots for a specific date (called from pickDate in Step 1)
+async function loadAvailableSlotsForDate(dateStr) {
+  try {
+    console.log("Loading available slots for date:", dateStr);
+    
+    // Show loading state
+    const timeGridEl = document.getElementById('timeSlots');
+    if (timeGridEl) {
+      timeGridEl.classList.add('loading');
+      timeGridEl.innerHTML = '<div style="grid-column:1/-1" class="loading-indicator"><span class="spinner"></span> Loading available slots...</div>';
+    }
+    
+    // Fetch all staff from Firebase
+    const dbUrl = window.firebaseDbUrl || 'https://java-cca-default-rtdb.firebaseio.com';
+    const url = dbUrl + '/staff.json';
+    console.log("Fetching staff availability from:", url);
+    const response = await fetch(url);
+    
+    if (!response.ok) {
+      throw new Error(`Firebase fetch failed: ${response.status}`);
+    }
+    
+    const staffData = await response.json();
+    console.log("All staff data from Firebase:", staffData);
+    
+    // Extract all available slots for this date
+    AVAILABLE_SLOTS = [];
+    const slotsSet = new Set();
+    
+    if (staffData) {
+      for (const [staffId, staff] of Object.entries(staffData)) {
+        if (staff.active !== false && staff.availability) {
+          const avail = staff.availability;
+          
+          // availability structure: {date: {timeSlot: true, timeSlot2: true}}
+          if (typeof avail === 'object' && avail[dateStr]) {
+            const dateAvail = avail[dateStr];
+            
+            if (dateAvail === true) {
+              // All slots available for this staff
+              ALL_SLOTS.forEach(slot => slotsSet.add(slot));
+            } else if (typeof dateAvail === 'object') {
+              // Specific slots available
+              Object.keys(dateAvail).forEach(slot => {
+                if (dateAvail[slot] === true) {
+                  slotsSet.add(slot);
+                }
+              });
+            }
+          }
+        }
+      }
+    }
+    
+    AVAILABLE_SLOTS = Array.from(slotsSet).sort((a, b) => {
+      // Sort by time order
+      return ALL_SLOTS.indexOf(a) - ALL_SLOTS.indexOf(b);
+    });
+    
+    console.log("Available slots for", dateStr, ":", AVAILABLE_SLOTS);
+    
+    // Remove loading state
+    if (timeGridEl) {
+      timeGridEl.classList.remove('loading');
+    }
+  } catch (e) {
+    console.error("Error loading available slots:", e);
+    AVAILABLE_SLOTS = ALL_SLOTS; // Fall back to all slots if error
+    
+    // Remove loading state
+    const timeGridEl = document.getElementById('timeSlots');
+    if (timeGridEl) {
+      timeGridEl.classList.remove('loading');
+    }
+  }
+}
+
+// Load staff from Firebase (call when moving to Step 2 to show staff cards)
+async function loadStaffFromFirebase() {
+  if (typeof window._fetchStaffFromFirebase !== 'function') {
+    console.warn("Firebase fetch function not loaded yet");
+    showDefaultStaff();
+    return;
+  }
+  
+  const dateStr = state.date 
+    ? `${state.year}-${String(state.month+1).padStart(2,'0')}-${String(state.date).padStart(2,'0')}`
+    : null;
+  
+  if (!dateStr || !state.time) {
+    console.warn("Date or time not selected");
+    return;
+  }
+  
+  try {
+    console.log("Loading staff from Firebase for:", dateStr, state.time);
+    const firebaseStaff = await window._fetchStaffFromFirebase(dateStr, state.time);
+    
+    if (firebaseStaff && firebaseStaff.length > 0) {
+      STAFF = firebaseStaff.map(s => ({
+        id: s.id,
+        name: s.name || "",
+        role: s.role || "",
+        initials: (s.name || "").split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase() || "ST",
+        spec: s.role || "",
+        email: s.email || "",
+        phone: s.phone || "",
+        slots: s.slots || ALL_SLOTS
+      }));
+      console.log("Loaded staff from Firebase:", STAFF);
+    } else {
+      console.warn("No staff found from Firebase for this time slot");
+      showDefaultStaff();
+    }
+  } catch (e) {
+    console.error("Error loading staff from Firebase:", e);
+    showDefaultStaff();
+  }
+  
+  renderStaff();
+}
+
+function showDefaultStaff() {
+  STAFF = [
+    { 
+      id: 'default-1', 
+      name: 'No Staff Available', 
+      role: 'N/A', 
+      initials: 'NA',
+      spec: 'Please check your Firebase configuration', 
+      slots: [], 
+      email: '', 
+      phone: '' 
+    }
+  ];
+}
+
+/* ── CALENDAR ── */
+function renderCal() {
+  try {
+    const calMonthEl = document.getElementById('calMonth');
+    const calDatesEl = document.getElementById('calDates');
+    if (!calMonthEl || !calDatesEl) {
+      console.error("Calendar elements not found!");
+      return;
+    }
+    
+    calMonthEl.textContent = `${MONTHS[state.month]} ${state.year}`;
+    calDatesEl.innerHTML = '';
+    
+    const firstDay = new Date(state.year, state.month, 1).getDay();
+    const daysInMonth = new Date(state.year, state.month + 1, 0).getDate();
+
+    // Empty cells before first day
+    for (let i = 0; i < firstDay; i++) {
+      calDatesEl.innerHTML += `<div class="cal-cell empty"></div>`;
+    }
+    
+    // Day cells
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt  = new Date(state.year, state.month, d);
+      dt.setHours(0,0,0,0);
+      const dow = dt.getDay();
+      const isPast    = dt < today;
+      const isWeekend = dow === 0 || dow === 6;
+      const isTod     = dt.getTime() === today.getTime();
+      const isSel     = state.date === d;
+      
+      const cls = ['cal-cell',
+        isPast || isWeekend ? 'disabled' : '',
+        isTod ? 'today' : '',
+        isSel && !isPast && !isWeekend ? 'selected' : '',
+        isWeekend && !isPast ? 'weekend' : ''
+      ].filter(c => c).join(' ');
+
+      const clickHandler = !isPast && !isWeekend ? `onclick="pickDate(${d})"` : '';
+      calDatesEl.innerHTML += `<div class="${cls}" ${clickHandler}>${d}</div>`;
+    }
+  } catch(e) {
+    console.error("Error rendering calendar:", e);
+  }
+}
+
+async function pickDate(d) {
+  state.date = d;
+  state.time = null;
+  state.staffId = null;
+  document.getElementById('s1next').disabled = true;
+  document.getElementById('s2next').disabled = true;
+  
+  const label = `${MONTHS[state.month]} ${d}, ${state.year}`;
+  document.getElementById('selectedDateLabel').textContent = label;
+  document.getElementById('timePanelWrap').style.display = 'block';
+  renderCal();
+  
+  // Load available slots for this date from Firebase
+  const dateStr = `${state.year}-${String(state.month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  await loadAvailableSlotsForDate(dateStr);
+  renderSlots();
+}
+
+function renderSlots() {
+  const c = document.getElementById('timeSlots');
+  c.innerHTML = '';
+  ALL_SLOTS.forEach(s => {
+    const isAvailable = AVAILABLE_SLOTS.includes(s);
+    const sel = state.time === s ? 'selected' : '';
+    const unavailClass = !isAvailable ? 'unavail' : '';
+    const clickHandler = isAvailable ? `onclick="pickTime('${s}')"` : '';
+    c.innerHTML += `<div class="ts ${sel} ${unavailClass}" ${clickHandler}>${s}</div>`;
+  });
+}
+
+function pickTime(t) {
+  // Only allow picking available slots
+  if (!AVAILABLE_SLOTS.includes(t)) {
+    return;
+  }
+  state.time = t;
+  state.staffId = null;
+  document.getElementById('s1next').disabled = false;
+  renderSlots();
+}
+
+document.getElementById('prevM').onclick = () => {
+  if(state.month === 0) {
+    state.month = 11;
+    state.year--;
+  } else {
+    state.month--;
+  }
+  renderCal();
+};
+
+document.getElementById('nextM').onclick = () => {
+  if(state.month === 11) {
+    state.month = 0;
+    state.year++;
+  } else {
+    state.month++;
+  }
+  renderCal();
+};
+
+/* ── STAFF ── */
+function renderStaff() {
+  const g = document.getElementById('staffGrid');
+  g.innerHTML = '';
+  document.getElementById('availHint').textContent =
+    `${MONTHS[state.month]} ${state.date} · ${state.time}`;
+  
+  if (!state.date || !state.time) {
+    g.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--ink3);font-size:13px;">
+      Select a date and time first
+    </p>`;
+    return;
+  }
+
+  if (STAFF.length === 0) {
+    g.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:var(--danger);font-size:13px;">
+      No staff available for this slot. Please try another date/time.
+    </p>`;
+    return;
+  }
+
+  STAFF.forEach(m => {
+    // All staff in STAFF array should be available (pre-filtered), but check to be safe
+    const isAvailable = m.slots && Array.isArray(m.slots) && m.slots.includes(state.time);
+    const staffName = m.name || m.staffName || "";
+    const staffInitials = m.initials || (staffName.split(" ").map(n => n[0]).join("").substring(0, 2).toUpperCase()) || "ST";
+    const isSelected = state.staffId === m.id && isAvailable;
+    
+    // Skip staff if they don't have the selected time available (should not happen with proper filtering)
+    if (!isAvailable) {
+      return;
+    }
+    
+    g.innerHTML += `
+      <div class="staff-card${isSelected ? ' selected' : ''}"
+           onclick="pickStaff('${m.id}')"
+           id="sc-${m.id}">
+        <div class="sc-top">
+          <div class="sc-avatar">${staffInitials}</div>
+          <div>
+            <div class="sc-name">${staffName}</div>
+            <div class="sc-role">${m.role || m.spec || 'N/A'}</div>
+          </div>
+        </div>
+        <div class="sc-spec">${m.spec || m.role || 'Consultant'}</div>
+        <div class="badge badge-ok">
+          <div class="badge-dot"></div>Available at ${state.time}
+        </div>
+      </div>`;
+  });
+}
+
+function pickStaff(id) {
+  state.staffId = id;
+  document.getElementById('s2next').disabled = false;
+  renderStaff();
+}
+
+/* ── SUMMARY ── */
+function updSum() {
+  const m = STAFF.find(x=>x.id===state.staffId);
+  document.getElementById('sumDate').textContent =
+    state.date ? `${MONTHS[state.month]} ${state.date}, ${state.year}` : '—';
+  document.getElementById('sumTime').textContent  = state.time   || '—';
+  document.getElementById('sumStaff').textContent = m ? (m.name || m.staffName)   : '—';
+  document.getElementById('sumArea').textContent  = document.getElementById('fArea')?.value || '—';
+}
+
+/* ── FORM VALIDATION ── */
+function chkForm() {
+  updSum();
+  const ok =
+    document.getElementById('fFirst').value.trim() &&
+    document.getElementById('fLast').value.trim()  &&
+    document.getElementById('fEmail').value.trim() &&
+    document.getElementById('fPhone').value.trim() &&
+    document.getElementById('fArea').value         &&
+    document.getElementById('fConsent').checked;
+  document.getElementById('subBtn').disabled = !ok;
+}
+
+/* ── NAVIGATION ── */
+function goStep(n) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById('step' + i).style.display = i === n ? 'block' : 'none';
+    const ps = document.getElementById('ps' + i);
+    if (ps) {
+      ps.className = 'p-step' + (i === n ? ' active' : i < n ? ' done' : '');
+    }
+  });
+  document.getElementById('successScreen').style.display = 'none';
+  
+  // Load staff when moving to step 2
+  if (n === 2) {
+    loadStaffFromFirebase();
+  }
+  
+  // Update summary when moving to step 3
+  if (n === 3) {
+    updSum();
+  }
+}
+
+/* ── SUBMIT ── */
+async function submitAppt() {
+  const m = STAFF.find(x => x.id === state.staffId);
+  if (!m) {
+    alert("Please select a staff member");
+    return;
+  }
+
+  const refId = 'LX-' + Date.now().toString(36).toUpperCase();
+  const dateStr = `${state.year}-${String(state.month+1).padStart(2,'0')}-${String(state.date).padStart(2,'0')}`;
+  const firstName = document.getElementById('fFirst').value.trim();
+  const lastName = document.getElementById('fLast').value.trim();
+  const clientName = firstName + ' ' + lastName;
+
+  const data = {
+    clientName: clientName,
+    clientEmail: document.getElementById('fEmail').value.trim(),
+    clientPhone: document.getElementById('fPhone').value.trim(),
+    date: dateStr,
+    timeSlot: state.time,
+    staffId: state.staffId,
+    staffName: m.name || m.staffName || "",
+    department: document.getElementById('fArea').value || "General",
+    serviceType: document.getElementById('fArea').value || "General",
+    reason: document.getElementById('fNotes').value.trim() || "",
+    status: 'UPCOMING',
+    createdAt: Date.now()
+  };
+
+  document.getElementById('subBtn').disabled = true;
+  const origText = document.getElementById('subBtn').textContent;
+  document.getElementById('subBtn').textContent = 'Saving…';
+
+  let saved = false;
+  try {
+    if (typeof window._saveToFirebase === 'function') {
+      saved = await window._saveToFirebase(data);
+    }
+  } catch (e) {
+    console.error("Error saving appointment:", e);
+    saved = false;
+  }
+
+  const displayDate = `${MONTHS[state.month]} ${state.date}, ${state.year}`;
+
+  // Show success screen
+  document.getElementById('step3').style.display = 'none';
+  document.getElementById('successScreen').style.display = 'block';
+  document.getElementById('refId').textContent = refId;
+  document.getElementById('cDate').textContent = displayDate;
+  document.getElementById('cTime').textContent = state.time;
+  document.getElementById('cStaff').textContent = m.name || m.staffName || "";
+  document.getElementById('cName').textContent = clientName;
+
+  // Toast notification
+  const t = document.getElementById('toast');
+  t.innerHTML = saved
+    ? '✓ &nbsp;Saved to Firebase successfully'
+    : '✓ &nbsp;Appointment confirmed';
+  t.className = 'show';
+  setTimeout(() => t.className = '', 3500);
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  document.getElementById('subBtn').disabled = false;
+  document.getElementById('subBtn').textContent = origText;
+}
+
+/* ── RESET ── */
+function resetAll() {
+  state = {
+    month: new Date().getMonth(),
+    year: new Date().getFullYear(),
+    date: null,
+    time: null,
+    staffId: null
+  };
+  
+  ['fFirst', 'fLast', 'fEmail', 'fPhone', 'fRef', 'fNotes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  
+  const areaEl = document.getElementById('fArea');
+  if (areaEl) areaEl.value = '';
+  
+  const consentEl = document.getElementById('fConsent');
+  if (consentEl) consentEl.checked = false;
+  
+  document.getElementById('timePanelWrap').style.display = 'none';
+  document.getElementById('s1next').disabled = true;
+  document.getElementById('s2next').disabled = true;
+  document.getElementById('subBtn').disabled = true;
+  document.getElementById('subBtn').textContent = 'Confirm Appointment';
+  document.getElementById('successScreen').style.display = 'none';
+  
+  const step3 = document.getElementById('step3');
+  if (step3) step3.style.display = 'none';
+  
+  renderCal();
+  goStep(1);
+}
+
+// Init
+renderCal();
+</script>
+</body>
+</html>

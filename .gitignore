@@ -1,0 +1,25 @@
+# Build output
+dist/
+target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Package files
+*.jar
+!pom.xml
+
+# Credentials (if any)
+*credentials*.json
+*serviceAccountKey*.json
